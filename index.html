@@ -89,18 +89,35 @@ label{display:block;color:var(--mut);font-size:.8em;margin:10px 0 4px}
 .empty{color:var(--mut);text-align:center;padding:24px 0}
 .catrow{display:flex;align-items:center;gap:6px;margin:6px 0}.catrow span{flex:1}.catrow button{background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 12px}
 .nav{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;margin-bottom:8px}
+
+/* V2 */
+.sum{min-height:190px;border-width:3px;border-radius:22px;padding:10px;display:flex;align-items:center;justify-content:center;gap:10px;line-height:1}
+.sum small{font-size:.5em;color:#b98a2a;font-weight:800}
+.combos{display:flex;flex-direction:column;gap:7px;margin:12px 0 10px}
+.combos:empty{display:none}
+.combo{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:13px 14px;border-radius:14px;border:1px solid var(--gold);background:var(--card);color:var(--txt);font-size:1em}
+.combo b{font-weight:700}.combo .k{display:block;color:var(--mut);font-size:.78em;margin-top:2px;font-weight:400}
+.combo .p{color:var(--gold);font-weight:800;white-space:nowrap}.combo.sel{background:#2a2412}
+.when{width:100%;text-align:left;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt);display:flex;justify-content:space-between;margin-bottom:10px;font-size:1em}
+.when.late{border-color:#fb923c;color:#fdba74}
+.chipsr{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chipsr button{border:1px solid var(--gold);background:var(--bg);color:var(--gold);border-radius:999px;padding:11px 15px;font-weight:700;font-size:.95em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.card small{color:var(--mut);display:block;font-size:.78em;margin-top:2px}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.9em}
+.it:last-child{border:0}.it em{display:block;font-style:normal;color:#fdba74;font-size:.8em;margin-top:2px}
 </style></head><body>
 <div class="phone">
 <div class="remind" id="remind"><span id="remindTxt"></span><button onclick="goBackup()">Jetzt sichern</button></div>
 
 <div class="view on" id="v1">
   <div class="top"><button class="gear" onclick="openSettings()">⚙</button></div>
-  <button class="sum" id="sum" onclick="togglePad()">0,00 €</button>
-  <div class="chips" id="chips"></div>
+  <button class="sum" id="sum" onclick="togglePad()"><span id="sumTxt">0,00</span><small>€</small></button>
+  <div class="combos" id="combos"></div>
   <input id="t" placeholder="Text / Kürzel (optional)" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" oninput="onText()">
-  <div class="sug" id="sg"></div>
   <div class="cats" id="cats"></div>
   <div class="sug" id="catHint"></div>
+  <button class="when" id="when" onclick="openWhen()"><span id="whenTxt"></span><span>✎</span></button>
   <button class="save" onclick="trySave()">Speichern</button>
   <div class="last"><table><tbody id="lastTb"></tbody></table></div>
   <div class="padgap" id="padgap"></div>
@@ -114,6 +131,8 @@ label{display:block;color:var(--mut);font-size:.8em;margin:10px 0 4px}
     <button data-p="p3" onclick="pn('p3')">Jahr</button>
     <button data-p="p4" onclick="pn('p4')">Alle + Suche</button>
     <button data-p="p5" onclick="pn('p5')">Budget</button>
+    <button data-p="p7" onclick="pn('p7')">Prüfen<span class="badge" id="chkBadge"></span></button>
+    <button data-p="p8" onclick="pn('p8')">Muster</button>
     <button data-p="p6" onclick="pn('p6')">Backup</button>
   </div>
 
@@ -167,12 +186,23 @@ label{display:block;color:var(--mut);font-size:.8em;margin:10px 0 4px}
     <div id="bCats"></div>
   </div>
 
+  <div class="panel" id="p7">
+    <div class="h">Zum Aufräumen</div>
+    <div id="chkBody"></div>
+  </div>
+
+  <div class="panel" id="p8">
+    <div class="h">Was deine Daten zeigen</div>
+    <div id="patTxt"></div>
+  </div>
+
   <div class="panel" id="p6">
     <div class="h">Daten sichern</div>
-    <button class="btn g" onclick="exportData()">⬇ Backup-Datei exportieren</button>
+    <button class="btn g" onclick="shareData()">📤 Teilen (z. B. an Discord)</button>
+    <button class="btn" style="margin-top:8px" onclick="exportData()">⬇ Backup-Datei exportieren</button>
     <div class="sug">Die Datei schickst du dir z. B. per Discord. Am PC öffnest du dieselbe Seite und importierst sie dort.</div>
     <button class="btn" style="margin-top:8px" onclick="$('#imp').click()">⬆ Backup-Datei importieren (zusammenführen)</button>
-    <input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importData(this)">
+    <input type="file" id="imp" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="importData(this)">
     <div class="sug" id="bkInfo"></div>
   </div>
 </div>
@@ -187,6 +217,7 @@ label{display:block;color:var(--mut);font-size:.8em;margin:10px 0 4px}
 <script>
 const $=s=>document.querySelector(s);
 const KEY='ausgaben_v1';
+const VERSION='2.0';
 const DEF={cats:["Lebensmittel","Spiel und Spaß","Freizeit","Kleidung","Kinder","Unnütze Dinge"],fs:16,nSums:4,nCats:99,budget:0,budgetCat:{},remind:true,lastBackup:0};
 const MON=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 let S=load();
@@ -202,19 +233,20 @@ function parseEur(s){s=String(s||'').trim().replace(/€/g,'').replace(/\s/g,'')
   if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
   const n=parseFloat(s);return isFinite(n)&&n>=0?Math.round(n*100):null}
 const norm=t=>String(t||'').trim().toLowerCase().replace(/\s+/g,' ');
+const effText=e=>String(e.text||'').trim()||String(e.cat||'').trim();
 const pad2=n=>String(n).padStart(2,'0');
 const dShort=ts=>{const d=new Date(ts);return pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+'.'};
 const dLong=ts=>{const d=new Date(ts);return pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+'.'+String(d.getFullYear()).slice(2)};
 const inputDT=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes())};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-let cur={cents:0,cat:'',mon:{y:new Date().getFullYear(),m:new Date().getMonth()},year:new Date().getFullYear(),filter:'',showAllCats:false,lastId:null,
+let cur={cents:0,when:null,selKey:'',cat:'',mon:{y:new Date().getFullYear(),m:new Date().getMonth()},year:new Date().getFullYear(),filter:'',showAllCats:false,lastId:null,
   sort:{m:{k:'ts',d:-1},a:{k:'ts',d:-1},r:{k:'n',d:-1}}};
 
 /* ---------- Auswertungs-Helfer ---------- */
 const sumC=a=>a.reduce((s,e)=>s+e.cents,0);
 const inMonth=(y,m)=>S.entries.filter(e=>{const d=new Date(e.ts);return d.getFullYear()===y&&d.getMonth()===m});
 const inYear=y=>S.entries.filter(e=>new Date(e.ts).getFullYear()===y);
-function recurMap(){const m={};S.entries.forEach(e=>{const k=norm(e.text);if(k)m[k]=(m[k]||0)+1});return m}
+function recurMap(){const m={};S.entries.forEach(e=>{const k=norm(effText(e));if(k)m[k]=(m[k]||0)+1});return m}
 function catUsage(){const m={};S.entries.forEach(e=>{if(e.cat)m[e.cat]=(m[e.cat]||0)+1});return m}
 function pctColor(p){return p>=100?'var(--red)':p>=80?'var(--gold)':'var(--green)'}
 function barHtml(spent,limit){const p=limit>0?spent/limit*100:0;
@@ -228,7 +260,7 @@ function pn(id){document.querySelectorAll('.panel').forEach(p=>p.classList.remov
 function goBackup(){tab(2);pn('p6')}
 
 /* ---------- Reiter 1: Betrag ---------- */
-function fmtSum(){$('#sum').textContent=eur(cur.cents)+' €'}
+function fmtSum(){const s=eur(cur.cents);$('#sumTxt').textContent=s;$('#sum').style.fontSize=(s.length<=5?84:s.length<=6?72:58)+'px'}
 const keys=['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
 $('#pad').innerHTML=keys.map(k=>`<button onclick="key('${k}')">${k}</button>`).join('');
 function key(k){if(k==='⌫')cur.cents=Math.floor(cur.cents/10);
@@ -239,53 +271,62 @@ function togglePad(){$('#pad').classList.contains('on')?closePad():openPad()}
 function openPad(){$('#pad').classList.add('on');$('#padgap').classList.add('on');$('#sum').classList.add('open');document.activeElement&&document.activeElement.blur()}
 function closePad(){$('#pad').classList.remove('on');$('#padgap').classList.remove('on');$('#sum').classList.remove('open')}
 document.addEventListener('click',e=>{if($('#pad').classList.contains('on')&&!e.target.closest('#pad,#sum,.chip'))closePad()});
-function renderChips(){const m={},last={};
-  S.entries.forEach(e=>{m[e.cents]=(m[e.cents]||0)+1;last[e.cents]=Math.max(last[e.cents]||0,e.ts)});
-  const top=Object.keys(m).filter(k=>m[k]>=2).sort((a,b)=>m[b]-m[a]||last[b]-last[a]).slice(0,S.set.nSums);
-  $('#chips').innerHTML=top.map(k=>`<button class="chip" onclick="setChip(${k})">${eur(+k)}</button>`).join('')}
-function setChip(c){cur.cents=c;fmtSum()}
+let comboCache=[];
+function comboList(q){const g={};
+  S.entries.forEach(e=>{const t=effText(e),k=norm(t);if(!k)return;
+    const o=g[k]||(g[k]={t,n:0,ts:0,amt:{},cat:{},sum:0});o.n++;o.sum+=e.cents;if(e.ts>=o.ts){o.ts=e.ts;o.t=t}
+    const a=o.amt[e.cents]||(o.amt[e.cents]={n:0,ts:0,cat:{}});a.n++;a.ts=Math.max(a.ts,e.ts);
+    if(e.cat){a.cat[e.cat]=(a.cat[e.cat]||0)+1;o.cat[e.cat]=(o.cat[e.cat]||0)+1}});
+  const top=m=>Object.keys(m).sort((x,y)=>m[y]-m[x])[0]||'';
+  let out=[];
+  Object.keys(g).forEach(k=>{if(q&&!k.includes(q))return;const o=g[k];
+    if(o.n===1){out.push({t:o.t,c:+Object.keys(o.amt)[0],k:top(o.cat),n:1,ts:o.ts});return}
+    const reps=Object.keys(o.amt).filter(c=>o.amt[c].n>=2);
+    if(reps.length)reps.forEach(c=>out.push({t:o.t,c:+c,k:top(o.amt[c].cat),n:o.amt[c].n,ts:o.amt[c].ts}));
+    else out.push({t:o.t,c:null,avg:Math.round(o.sum/o.n),k:top(o.cat),n:o.n,ts:o.ts})});
+  if(!q)out=out.filter(x=>x.n>=2);
+  out.sort((a,b)=>b.n-a.n||b.ts-a.ts);return out}
+function renderCombos(){const q=norm($('#t').value);comboCache=comboList(q).slice(0,q?6:S.set.nSums);
+  $('#combos').innerHTML=comboCache.map((x,i)=>`<button class="combo${cur.selKey===x.t+'|'+x.c?' sel':''}" onclick="pickCombo(${i})"><span><b>${esc(x.t)}</b><span class="k">${esc(x.k||'ohne Kategorie')} · ${x.n}×${x.c==null?' · Betrag wechselt':''}</span></span><span class="p">${x.c==null?'Ø '+eur(x.avg):eur(x.c)+' €'}</span></button>`).join('')}
+function renderChips(){renderCombos()}
+function pickCombo(i){const x=comboCache[i];if(!x)return;
+  $('#t').value=x.t;if(x.k&&S.set.cats.includes(x.k))cur.cat=x.k;if(x.c!=null)cur.cents=x.c;
+  cur.selKey=x.t+'|'+x.c;fmtSum();renderCombos();renderCats();closePad()}
 
 /* ---------- Reiter 1: Text & Kategorien ---------- */
-function textSuggestions(q){q=norm(q);if(!q)return[];const m={};
-  S.entries.forEach(e=>{const k=norm(e.text);if(!k||!k.includes(q))return;
-    const o=m[k]||(m[k]={t:e.text.trim(),n:0,ts:0});o.n++;if(e.ts>=o.ts){o.ts=e.ts;o.t=e.text.trim()}});
-  return Object.values(m).sort((a,b)=>b.n-a.n||b.ts-a.ts).slice(0,8).map(o=>o.t)}
 function catSuggest(text){const q=norm(text);if(!q)return[];
   const count=list=>{const m={};list.forEach(e=>{if(e.cat)m[e.cat]=(m[e.cat]||0)+1});
     return Object.keys(m).sort((a,b)=>m[b]-m[a]).map(c=>({c,n:m[c]}))};
-  let r=count(S.entries.filter(e=>norm(e.text)===q));if(r.length)return r.slice(0,3);
+  let r=count(S.entries.filter(e=>norm(effText(e))===q));if(r.length)return r.slice(0,3);
   const words=q.split(' ').filter(w=>w.length>=3);
-  r=count(S.entries.filter(e=>{const k=norm(e.text);if(!k)return false;
+  r=count(S.entries.filter(e=>{const k=norm(effText(e));if(!k)return false;
     return k.includes(q)||q.includes(k)||words.some(w=>k.split(' ').includes(w)||k.startsWith(w))}));
   return r.slice(0,2)}
-function onText(){const q=$('#t').value;
-  $('#sg').innerHTML=textSuggestions(q).map(t=>`<b onclick="pickText(this.dataset.t)" data-t="${esc(t)}">${esc(t)}</b>`).join('');
-  renderCats()}
-function pickText(t){$('#t').value=t;$('#sg').innerHTML='';renderCats()}
+function onText(){cur.selKey='';renderCombos();renderCats()}
 function renderCats(){const use=catUsage(),sg=catSuggest($('#t').value),sgn=sg.map(x=>x.c);
   let list=[...S.set.cats].sort((a,b)=>(use[b]||0)-(use[a]||0)||S.set.cats.indexOf(a)-S.set.cats.indexOf(b));
   const lim=S.set.nCats;let shown=list;
-  if(!cur.showAllCats&&list.length>lim){shown=list.slice(0,lim);sgn.forEach(c=>{if(!shown.includes(c)&&list.includes(c))shown.push(c)})}
+  if(!cur.showAllCats&&list.length>lim){shown=list.slice(0,lim);sgn.concat(cur.cat?[cur.cat]:[]).forEach(c=>{if(!shown.includes(c)&&list.includes(c))shown.push(c)})}
   let h=shown.map(c=>`<button class="cat${cur.cat===c?' on':''}${cur.cat!==c&&sgn.includes(c)?' vor':''}" onclick="pickCat(this.dataset.c)" data-c="${esc(c)}">${esc(c)}</button>`).join('');
   if(!cur.showAllCats&&list.length>shown.length)h+=`<button class="cat" onclick="cur.showAllCats=true;renderCats()">Mehr …</button>`;
   $('#cats').innerHTML=h;
   $('#catHint').textContent=sg.length?'Vorschlag: '+sg.map(x=>x.c+' ('+x.n+'×)').join(', '):''}
 function pickCat(c){cur.cat=cur.cat===c?'':c;renderCats()}
 function renderLast(){const l=[...S.entries].sort((a,b)=>b.ts-a.ts).slice(0,5);
-  $('#lastTb').innerHTML=l.map(e=>`<tr onclick="openEdit('${e.id}')"><td>${esc(e.text||'–')}</td><td class="${e.cat?'':'q'}">${esc(e.cat||'? offen')}</td><td class="r">${eur(e.cents)}</td></tr>`).join('')}
+  $('#lastTb').innerHTML=l.map(e=>`<tr onclick="openEdit('${e.id}')"><td>${esc(effText(e)||'–')}</td><td class="${e.cat?'':'q'}">${esc(e.cat||'? offen')}</td><td class="r">${eur(e.cents)}</td></tr>`).join('')}
 
 /* ---------- Speichern ---------- */
 let toastT;
 function trySave(){
   if(cur.cents<=0){alert('Bitte zuerst einen Betrag eingeben.');return}
-  const text=$('#t').value.trim(),now=Date.now();
-  const dup=S.entries.find(e=>norm(e.text)===norm(text)&&e.cents===cur.cents&&(norm(text)||e.cat===cur.cat)&&now-e.ts<10*60000);
-  if(dup){const min=Math.max(1,Math.round((now-dup.ts)/60000));
-    sheet(`<div class="h" style="margin-top:0">Doppelt?</div><p>„${esc(dup.text||'ohne Text')}“ mit ${eur(dup.cents)} € wurde vor ${min} Min. schon gespeichert.</p>
+  const text=$('#t').value.trim(),now=cur.when||Date.now();
+  const dup=S.entries.find(e=>norm(e.text)===norm(text)&&e.cents===cur.cents&&(norm(text)||e.cat===cur.cat)&&Math.abs(now-e.ts)<10*60000);
+  if(dup){
+    sheet(`<div class="h" style="margin-top:0">Doppelt?</div><p>„${esc(dup.text||'ohne Text')}“ mit ${eur(dup.cents)} € ist schon für ${fmtWhen(dup.ts)} Uhr gespeichert.</p>
     <div class="row2"><button class="btn" onclick="sheet()">Abbrechen</button><button class="btn g" onclick="sheet();doSave()">Trotzdem speichern</button></div>`);return}
   doSave()}
 function doSave(){
-  const text=$('#t').value.trim(),e={id:newId(),ts:Date.now(),cents:cur.cents,text,cat:cur.cat};
+  const text=$('#t').value.trim(),e={id:newId(),ts:cur.when||Date.now(),cents:cur.cents,text,cat:cur.cat};if(cur.when)e.ok=1;
   const d=new Date(e.ts),mm=inMonth(d.getFullYear(),d.getMonth());
   const before={tot:sumC(mm),cat:sumC(mm.filter(x=>x.cat===e.cat))};
   S.entries.push(e);save();
@@ -293,8 +334,8 @@ function doSave(){
   const alarms=[];const B=S.set.budget,BC=S.set.budgetCat[e.cat];
   if(B>0&&before.tot<B&&after.tot>=B)alarms.push(`Das Monatsbudget von ${eur(B)} € ist überschritten (jetzt ${eur(after.tot)} €).`);
   if(e.cat&&BC>0&&before.cat<BC&&after.cat>=BC)alarms.push(`Das Budget für „${esc(e.cat)}“ (${eur(BC)} €) ist überschritten (jetzt ${eur(after.cat)} €).`);
-  cur.lastId=e.id;cur.cents=0;cur.cat='';cur.showAllCats=false;$('#t').value='';$('#sg').innerHTML='';
-  fmtSum();renderChips();renderCats();renderLast();updateBadge();renderRemind();
+  cur.lastId=e.id;cur.cents=0;cur.cat='';cur.showAllCats=false;cur.when=null;cur.selKey='';$('#t').value='';
+  fmtSum();renderWhen();renderChips();renderCats();renderLast();updateBadge();renderRemind();
   if(alarms.length){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(x){}
     sheet(`<div class="h" style="margin-top:0;color:var(--red)">⚠ Budget-Alarm</div>${alarms.map(a=>`<p>${a}</p>`).join('')}<button class="btn d" onclick="sheet()">OK</button>`,true)}
   else{let t='✓ Gespeichert';if(B>0&&before.tot<B*.8&&after.tot>=B*.8)t='✓ Gespeichert · 80 % des Budgets erreicht';toastShow(t)}}
@@ -320,18 +361,19 @@ function openEdit(id){const e=S.entries.find(x=>x.id===id);if(!e)return;
 function saveEdit(id){const e=S.entries.find(x=>x.id===id);if(!e)return;
   const c=parseEur($('#e_c').value);if(c===null||c<=0||c>999999){alert('Bitte einen gültigen Betrag eingeben (bis 9.999,99).');return}
   const t=new Date($('#e_d').value).getTime();
-  e.cents=c;e.text=$('#e_t').value.trim();e.cat=$('#e_k').value;if(isFinite(t))e.ts=t;
+  e.cents=c;e.text=$('#e_t').value.trim();e.cat=$('#e_k').value;if(isFinite(t))e.ts=t;e.ok=1;
   save();sheet();refreshAll()}
 function delEntry(id){const b=$('#e_del');if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='Wirklich löschen?';return}
   S.entries=S.entries.filter(x=>x.id!==id);save();sheet();refreshAll()}
 function openSettings(){const L=S.set;
   sheet(`<div class="h" style="margin-top:0">Einstellungen</div>
    <label>Schriftgröße</label><input type="range" min="13" max="24" value="${L.fs}" oninput="setFs(this.value)">
-   <div class="row2"><div><label>Vorgeschlagene Summen</label><select onchange="S.set.nSums=+this.value;save();renderChips()">${[2,3,4,5,6,8].map(n=>`<option${n===L.nSums?' selected':''}>${n}</option>`).join('')}</select></div>
+   <div class="row2"><div><label>Vorschläge oben</label><select onchange="S.set.nSums=+this.value;save();renderChips()">${[2,3,4,5,6,8].map(n=>`<option${n===L.nSums?' selected':''}>${n}</option>`).join('')}</select></div>
    <div><label>Kategorien-Knöpfe</label><select onchange="S.set.nCats=this.value==='alle'?99:+this.value;save();renderCats()">${[3,4,6,8,'alle'].map(n=>`<option${(n==='alle'?L.nCats>=99:n===L.nCats)?' selected':''}>${n}</option>`).join('')}</select></div></div>
    <div class="h">Kategorien</div><div id="catList"></div>
    <button class="btn" onclick="addCat()">＋ Neue Kategorie</button>
    <label style="display:flex;align-items:center;gap:10px;margin-top:14px"><input type="checkbox" style="width:auto" ${L.remind?'checked':''} onchange="S.set.remind=this.checked;save();renderRemind()"> Wöchentliche Backup-Erinnerung</label>
+   <div class="sug" style="margin-top:12px">Version ${VERSION}</div>
    <button class="btn g" style="margin-top:10px" onclick="sheet();refreshAll()">Fertig</button>`);renderCatList()}
 function setFs(v){S.set.fs=+v;save();document.documentElement.style.setProperty('--fs',v+'px')}
 function renderCatList(){const el=$('#catList');if(!el)return;
@@ -359,9 +401,9 @@ function tableHtml(rows,sk,cols,opts){opts=opts||{};const st=cur.sort[sk],rm=rec
   return rows.length?`<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`:'<div class="empty">Keine Einträge</div>'}
 function sortBy(sk,k){const st=cur.sort[sk];if(st.k===k)st.d=-st.d;else{st.k=k;st.d=(k==='text'||k==='catn')?1:-1}
   if(sk==='m')renderMonthTable();else if(sk==='a')renderAll4();else renderRecur()}
-function entryRows(list){const rm=recurMap();return list.map(e=>({...e,catn:e.cat||'~',rec:norm(e.text)&&rm[norm(e.text)]>=2?rm[norm(e.text)]:0}))}
+function entryRows(list){const rm=recurMap();return list.map(e=>({...e,catn:e.cat||'~',rec:norm(effText(e))&&rm[norm(effText(e))]>=2?rm[norm(effText(e))]:0}))}
 const ECOLS=[{k:'ts',h:'DATUM',f:e=>dShort(e.ts)},
- {k:'text',h:'TEXT',f:e=>esc(e.text||'–')+(e.rec?`<span class="tag">↻${e.rec}×</span>`:'')},
+ {k:'text',h:'TEXT',f:e=>esc(effText(e)||'–')+(e.rec?`<span class="tag">↻${e.rec}×</span>`:'')},
  {k:'catn',h:'KATEGORIE',f:e=>esc(e.cat||'? offen'),q:1},
  {k:'cents',h:'€',r:1,f:e=>eur(e.cents)}];
 const ACOLS=[{...ECOLS[0],f:e=>dLong(e.ts)},ECOLS[1],ECOLS[2],ECOLS[3]];
@@ -373,7 +415,7 @@ function setFilter(f){cur.filter=f;renderMonth()}
 function lupe(){const e=$('#ls');const o=e.style.display==='none';e.style.display=o?'block':'none';if(o)e.focus();else{e.value='';renderMonthTable()}}
 function renderMonthTable(){const{y,m}=cur.mon;let l=inMonth(y,m);if(cur.filter)l=l.filter(e=>(e.cat||'? offen')===cur.filter);
   const q=norm($('#ls').value);
-  if(q)l=l.filter(e=>[e.text,e.cat||'offen',eur(e.cents),dLong(e.ts)].join(' ').toLowerCase().includes(q));
+  if(q)l=l.filter(e=>[effText(e),e.cat||'offen',eur(e.cents),dLong(e.ts)].join(' ').toLowerCase().includes(q));
   $('#mTable').innerHTML=tableHtml(entryRows(l),'m',ECOLS,{click:e=>`openEdit('${e.id}')`})}
 function renderMonth(){const{y,m}=cur.mon,now=new Date(),isNow=y===now.getFullYear()&&m===now.getMonth();
   const lbl=MON[m]+' '+y;$('#monLbl').textContent=lbl;$('#monLbl2').textContent=lbl;
@@ -389,7 +431,7 @@ function renderMonth(){const{y,m}=cur.mon,now=new Date(),isNow=y===now.getFullYe
   $('#mStat').innerHTML=(B>0?`<div><small>Gesamt</small><b>${eur(tot)} €</b></div>`:'')+
     (proj!==null?`<div><small>Hochrechnung Monatsende</small><b class="${B>0&&proj>B?'up':''}">${eur(proj)} €${B>0&&proj>B?` (+${eur(proj-B)} über Budget)`:''}</b></div>`:'')+
     `<div><small>Ø pro Tag</small><b>${eur(Math.round(tot/el))} €</b></div>`+
-    `<div><small>Höchste Einzelausgabe</small><b>${max?eur(max.cents)+' € '+esc(max.text||''):'–'}</b></div>`+
+    `<div><small>Höchste Einzelausgabe</small><b>${max?eur(max.cents)+' € '+esc(effText(max)):'–'}</b></div>`+
     `<div><small>Vormonat gesamt</small><b>${eur(ptot)} €</b></div>`;
   const rows=S.set.cats.map(c=>({c,s:sumC(L.filter(e=>e.cat===c)),p:sumC(P.filter(e=>e.cat===c))}));
   const off=sumC(L.filter(e=>!e.cat)),offp=sumC(P.filter(e=>!e.cat));
@@ -406,7 +448,7 @@ function renderMonth(){const{y,m}=cur.mon,now=new Date(),isNow=y===now.getFullYe
 
 /* ---------- Wiederkehrend ---------- */
 function renderRecur(){const g={};
-  S.entries.forEach(e=>{const k=norm(e.text);if(!k)return;const o=g[k]||(g[k]={text:e.text.trim(),n:0,sum:0,cs:{},ts:0});o.n++;o.sum+=e.cents;o.cs[e.cents]=1;if(e.ts>=o.ts){o.ts=e.ts;o.text=e.text.trim()}});
+  S.entries.forEach(e=>{const k=norm(effText(e));if(!k)return;const o=g[k]||(g[k]={text:effText(e),n:0,sum:0,cs:{},ts:0});o.n++;o.sum+=e.cents;o.cs[e.cents]=1;if(e.ts>=o.ts){o.ts=e.ts;o.text=effText(e)}});
   const rows=Object.values(g).filter(o=>o.n>=2).map(o=>({...o,avg:Math.round(o.sum/o.n),same:Object.keys(o.cs).length===1}));
   const cols=[{k:'text',h:'TEXT',f:o=>esc(o.text)},{k:'avg',h:'BETRAG',f:o=>o.same?eur(o.avg):'Ø '+eur(o.avg)},{k:'n',h:'×',r:1,f:o=>o.n},{k:'sum',h:'Σ €',r:1,f:o=>eur(o.sum)}];
   const st=cur.sort.r;
@@ -439,7 +481,7 @@ function resetSearch(quiet){['sa_text','sa_from','sa_to','sa_min','sa_max'].forE
 function renderAll4(){const q=norm($('#sa_text').value),f=$('#sa_from').value,t=$('#sa_to').value,
   mn=parseEur($('#sa_min').value),mx=parseEur($('#sa_max').value),c=$('#sa_cat').value;
   const f0=f?new Date(f+'T00:00:00').getTime():null,t0=t?new Date(t+'T23:59:59').getTime():null;
-  const l=S.entries.filter(e=>(!q||norm(e.text).includes(q))&&(f0===null||e.ts>=f0)&&(t0===null||e.ts<=t0)&&(mn===null||e.cents>=mn)&&(mx===null||e.cents<=mx)&&(c==='*'||e.cat===c));
+  const l=S.entries.filter(e=>(!q||norm(effText(e)).includes(q))&&(f0===null||e.ts>=f0)&&(t0===null||e.ts<=t0)&&(mn===null||e.cents>=mn)&&(mx===null||e.cents<=mx)&&(c==='*'||e.cat===c));
   $('#sa_sum').textContent=`${l.length} Treffer · Summe ${eur(sumC(l))} €`;
   $('#aTable').innerHTML=tableHtml(entryRows(l),'a',ACOLS,{click:e=>`openEdit('${e.id}')`})}
 
@@ -466,7 +508,7 @@ function importData(inp){const f=inp.files[0];if(!f)return;const r=new FileReade
     const have=new Set(S.entries.map(e=>e.id));
     const add=j.entries.filter(e=>e&&e.id&&Number.isFinite(e.cents)&&Number.isFinite(e.ts)&&!have.has(e.id));
     if(!confirm(`${add.length} neue Einträge aus der Datei hinzufügen?\n(Vorhandene Einträge bleiben erhalten.)`)){inp.value='';return}
-    add.forEach(e=>S.entries.push({id:String(e.id),ts:e.ts,cents:Math.round(e.cents),text:String(e.text||''),cat:String(e.cat||'')}));
+    add.forEach(e=>S.entries.push({id:String(e.id),ts:e.ts,cents:Math.round(e.cents),text:String(e.text||''),cat:String(e.cat||''),...(e.ok?{ok:1}:{})}));
     const js=j.set||{};(js.cats||[]).forEach(c=>{if(typeof c==='string'&&!S.set.cats.includes(c))S.set.cats.push(c)});
     add.forEach(e=>{if(e.cat&&!S.set.cats.includes(e.cat))S.set.cats.push(e.cat)});
     if(!S.set.budget&&js.budget)S.set.budget=js.budget;
@@ -481,9 +523,71 @@ function renderRemind(){const first=S.entries.length?Math.min(...S.entries.map(e
   if(due)$('#remindTxt').textContent=S.set.lastBackup?`Backup fällig (letztes vor ${days} Tagen)`:'Backup fällig (noch nie gesichert)'}
 function updateBadge(){const n=S.entries.filter(e=>!e.cat).length;$('#badge').textContent=n||''}
 
+/* ---------- Zeit ---------- */
+function fmtWhen(ts){const d=new Date(ts);return pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+'. '+pad2(d.getHours())+':'+pad2(d.getMinutes())}
+function renderWhen(){const b=$('#when');if(!b)return;
+  b.classList.toggle('late',!!cur.when);
+  $('#whenTxt').textContent=cur.when?'🕒 Nachträglich · '+fmtWhen(cur.when):'🕒 Jetzt · '+fmtWhen(Date.now())}
+function openWhen(){
+  sheet(`<div class="h" style="margin-top:0">Wann war die Ausgabe?</div>
+   <div class="chipsr"><button onclick="setWhen(0)">Jetzt</button><button onclick="setWhen(1)">vor 1 Std.</button><button onclick="setWhen(2)">vor 2 Std.</button><button onclick="setWhen(3)">vor 3 Std.</button><button onclick="setWhen(24)">Gestern, gleiche Zeit</button></div>
+   <label>Oder Datum und Uhrzeit wählen</label><input type="datetime-local" id="w_dt" value="${inputDT(cur.when||Date.now())}" onchange="setWhenDT(this.value)">
+   <button class="btn g" style="margin-top:10px" onclick="sheet()">Fertig</button>`)}
+function setWhen(h){cur.when=h?Date.now()-h*3600000:null;renderWhen();sheet()}
+function setWhenDT(v){const t=new Date(v).getTime();if(isFinite(t)){cur.when=t;renderWhen()}}
+
+/* ---------- Prüfen ---------- */
+function createdOf(e){const n=parseInt(String(e.id).slice(0,8),36);return n>1.5e12&&n<4e12?n:NaN}
+function chkRow(e,extra,ok){return `<div class="it"><div>${esc(effText(e)||'–')} · ${eur(e.cents)}<em>${extra}</em></div><div style="display:flex;gap:6px"><button class="gear" onclick="openEdit('${e.id}')">✎</button>${ok?`<button class="gear" onclick="markOk('${e.id}')">✓</button>`:''}</div></div>`}
+function markOk(id){const e=S.entries.find(x=>x.id===id);if(e){e.ok=1;save();renderCheck()}}
+function renderCheck(){
+  const late=S.entries.filter(e=>!e.ok&&createdOf(e)-e.ts>30*60000).sort((a,b)=>(createdOf(b)-b.ts)-(createdOf(a)-a.ts));
+  const noCat=S.entries.filter(e=>!e.cat).sort((a,b)=>b.ts-a.ts);
+  const noTxt=S.entries.filter(e=>!String(e.text||'').trim()).sort((a,b)=>b.ts-a.ts);
+  const g={};S.entries.forEach(e=>{const k=norm(effText(e))+'|'+e.cents+'|'+Math.floor(e.ts/60000);(g[k]||(g[k]=[])).push(e)});
+  const same=Object.values(g).filter(a=>a.length>=2).sort((a,b)=>b[0].ts-a[0].ts);
+  const more=(a,n)=>a.length>n?`<div class="mut">… und ${a.length-n} weitere</div>`:'';
+  let h='',n=0;
+  if(late.length){n++;h+=`<div class="card"><b>🕒 Nachträglich erfasst · ${late.length} Einträge</b><small>Die Zeit liegt mehr als 30 Min. vor dem Erfassen. ✎ = Zeit ändern, ✓ = Zeit stimmt (Eintrag verschwindet aus der Liste).</small>${late.slice(0,15).map(e=>chkRow(e,`Zeit ${fmtWhen(e.ts)} · erfasst ${fmtWhen(createdOf(e))}`,1)).join('')}${more(late,15)}</div>`}
+  if(noCat.length){n++;h+=`<div class="card"><b>? Ohne Kategorie · ${noCat.length} Einträge (${eur(sumC(noCat))} €)</b>${noCat.slice(0,15).map(e=>chkRow(e,fmtWhen(e.ts),0)).join('')}${more(noCat,15)}</div>`}
+  if(noTxt.length){n++;h+=`<div class="card"><b>✏ Ohne Text · ${noTxt.length} Einträge (${eur(sumC(noTxt))} €)</b><small>Sie erscheinen überall mit ihrer Kategorie als Text.</small>${noTxt.slice(0,15).map(e=>chkRow(e,fmtWhen(e.ts)+' · '+esc(e.cat||'ohne Kategorie'),0)).join('')}${more(noTxt,15)}</div>`}
+  if(same.length){n++;h+=`<div class="card"><b>⧉ Gleiche Einträge zur selben Minute · ${same.length}×</b><small>Nur zur Kontrolle, falls versehentlich doppelt gespeichert.</small>${same.slice(0,10).map(a=>`<div class="it"><div>${esc(effText(a[0])||'–')} · ${eur(a[0].cents)}<em>${fmtWhen(a[0].ts)} · ${a.length}×</em></div></div>`).join('')}${more(same,10)}</div>`}
+  $('#chkBody').innerHTML=h||'<div class="empty">Alles in Ordnung ✓</div>';
+  $('#chkBadge').textContent=n||''}
+
+/* ---------- Muster ---------- */
+function renderPatterns(){const E=S.entries,el=$('#patTxt');
+  if(E.length<5){el.innerHTML='<div class="empty">Noch zu wenig Einträge für Muster (ab 5).</div>';return}
+  const tot=sumC(E),mn=Math.min(...E.map(e=>e.ts)),mx=Math.max(...E.map(e=>e.ts)),days=Math.max(1,(mx-mn)/864e5);
+  const cat={};E.forEach(e=>{const k=e.cat||'? offen';cat[k]=(cat[k]||0)+e.cents});
+  const cs=Object.entries(cat).sort((a,b)=>b[1]-a[1]);
+  const wd=[0,0,0,0,0,0,0];E.forEach(e=>{wd[(new Date(e.ts).getDay()+6)%7]+=e.cents});
+  const WN=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+  const wr=wd.map((v,i)=>[i,v]).sort((a,b)=>b[1]-a[1]);
+  const small=E.filter(e=>e.cents<500),sm=sumC(small);
+  const tx={};E.forEach(e=>{const k=norm(effText(e));if(!k)return;const o=tx[k]||(tx[k]={t:effText(e),n:0,s:0,a:{}});o.n++;o.s+=e.cents;o.a[e.cents]=(o.a[e.cents]||0)+1});
+  const top=Object.values(tx).sort((a,b)=>b.n-a.n)[0];
+  const vary=Object.values(tx).filter(o=>o.n>=3&&Object.keys(o.a).length>=2&&Object.keys(o.a).some(c=>o.a[c]>=2)).sort((a,b)=>b.n-a.n).slice(0,3);
+  const pct=v=>Math.round(v/tot*100)+' %',yr=days>=14;
+  let h=`<div class="card"><small>Überblick</small><b>${E.length} Einträge · ${eur(tot)} € · ${Math.round(days)} Tage</b></div>`;
+  h+=`<div class="card"><small>Größte Kategorien</small><b>${cs.slice(0,3).map(([k,v])=>esc(k)+' '+pct(v)+' ('+eur(v)+' €)').join('<br>')}</b></div>`;
+  h+=`<div class="card"><small>Stärkste Wochentage</small><b>${WN[wr[0][0]]} ${pct(wr[0][1])} · ${WN[wr[1][0]]} ${pct(wr[1][1])}</b></div>`;
+  if(small.length)h+=`<div class="card"><small>Kleine Käufe unter 5 €</small><b>${small.length} Käufe · ${eur(sm)} €${yr?' · ≈ '+eur(Math.round(sm/days*365))+' € pro Jahr':''}</b></div>`;
+  if(top)h+=`<div class="card"><small>Häufigster Eintrag</small><b>${esc(top.t)} · ${top.n}× · ${eur(top.s)} €</b></div>`;
+  if(vary.length)h+=`<div class="card"><small>Wechselnde Preise</small>${vary.map(o=>`<div style="margin-top:4px"><b>${esc(o.t)}</b>: ${Object.entries(o.a).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([c,n])=>n+'× '+eur(+c)).join(' · ')}</div>`).join('')}</div>`;
+  if(yr)h+='<div class="mut">Hochrechnung = gleiche Gewohnheit über ein Jahr.</div>';
+  el.innerHTML=h}
+
+/* ---------- Teilen ---------- */
+async function shareData(){const d=new Date(),name=`ausgaben-backup-${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}.json`,txt=JSON.stringify(S,null,1);
+  try{if(navigator.share&&navigator.canShare){for(const type of['application/json','text/plain']){const f=new File([txt],name,{type});
+    if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Ausgaben-Backup'});S.set.lastBackup=Date.now();save();renderRemind();renderBackup();return}}}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  exportData()}
+
 /* ---------- Gesamt ---------- */
-function renderAll2(){renderMonth();renderRecur();renderYear();fillSearchCats();renderAll4();renderBudget();renderBackup()}
+function renderAll2(){renderMonth();renderRecur();renderYear();fillSearchCats();renderAll4();renderBudget();renderBackup();renderCheck();renderPatterns()}
 function refreshAll(){renderChips();renderCats();renderLast();updateBadge();renderRemind();if($('#v2').classList.contains('on'))renderAll2()}
 document.documentElement.style.setProperty('--fs',S.set.fs+'px');
-fmtSum();refreshAll();
+fmtSum();refreshAll();renderWhen();setInterval(()=>{if(!cur.when)renderWhen()},30000);
 </script></body></html>
